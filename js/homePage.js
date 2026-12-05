@@ -41,10 +41,12 @@ function onYouTubeIframeAPIReady() {
     })
 };
 
+/* start loading all data asyncronously once iframe youtube player is ready to use */
 function onPlayerReady(event) {
-    // Need to add border in CSS to see this color
-    document.getElementById('player').style.borderColor = '#FF6D00';
-    // event.target.playVideo();
+    // can use event.target if you want to use youtube player api functions here (event.target.playVideo()).
+    
+    scrollCarousel(0);      // load all data and set gallery to the first project
+    scrollCarouselTo(0);    // make sure carousel is set to beginning when page is loaded
 }
 
 /* Create the img elements from the galleyItems and populate the quick view gallery carousel */
@@ -134,19 +136,31 @@ async function scrollCarousel(idx) {
         rightButton.style.visibility = "visible";
     }
 
+    // TODO: Need to set proper origin domain where js code comes from (I think github pages). Do this in index.html iframe.
+    const firstProjectVideoID = quickViewGalleryData[idx].videoID;
+
+    // WRONG!!! You should NOT change the src url of the player/iframe directly. This sometimes causes problems with youtube's
+    // referrer which can lead to an error 153 for youtube. This happened on firefox for android.
+    /*
+        let autoplayString = "autoplay=1&";
+        if (initialLoadBool) {
+            autoplayString = "autoplay=0&";
+            initialLoadBool = false;
+        }
+        // set the url src of the youtube embedded player to the correct project
+        const firstProjectURL = `https://www.youtube.com/embed/${firstProjectVideoID}?enablejsapi=1&${autoplayString}mute=1&controls=0&disablekb=1&rel=0`;
+        // document.getElementById('player').setAttribute('src', firstProjectURL);          // changing the src adds to browser history
+        document.getElementById("player").contentWindow.location.replace(firstProjectURL);  // changing iframe contentWindow doesn't add to browser history
+    */
+
     // don't autoplay on initial load
-    let autoplayString = "autoplay=1&";
     if (initialLoadBool) {
-        autoplayString = "autoplay=0&";
+        player.cueVideoById(firstProjectVideoID, 0);
         initialLoadBool = false;
     }
-    
-    // TODO: Need to set proper origin domain where js code comes from (I think github pages)
-    // set the url src of the youtube embedded player to the correct project
-    const firstProjectVideoID = quickViewGalleryData[idx].videoID;
-    const firstProjectURL = `https://www.youtube.com/embed/${firstProjectVideoID}?enablejsapi=1&${autoplayString}mute=1&controls=0&disablekb=1&rel=0`;
-    // document.getElementById('player').setAttribute('src', firstProjectURL);          // changing the src adds to browser history
-    document.getElementById("player").contentWindow.location.replace(firstProjectURL);  // changing iframe contentWindow doesn't add to browser history
+    else {
+        player.loadVideoById(firstProjectVideoID, 0);
+    }
 
     // set project description that appears when hovering the project
     pName.textContent = quickViewGalleryData[idx].name;
@@ -162,9 +176,6 @@ function scrollCarouselTo(idx) {
 
     quickViewGallery.scrollTo((galleryMaxScrollWidth / (numProjects - 1)) * idx, 0);
 }
-
-scrollCarousel(0);      // load all data and set gallery to the first project
-scrollCarouselTo(0);    // make sure carousel is set to beginning when page is loaded
 
 /* reveal the overlay of project info on the iframe when mouse goes over iframe */
 youtubePlayerContainer.addEventListener("mouseenter", (event) => {
